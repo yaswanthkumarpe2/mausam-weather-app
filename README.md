@@ -42,6 +42,10 @@ layout in Chrome or Edge, press F12 and turn on the device toolbar.
 To see and delete community reports in Django's admin site, create an account once
 with `python manage.py createsuperuser`, then open http://localhost:4173/admin/.
 
+On Render there is no command line. Instead, set `DJANGO_SUPERUSER_USERNAME` and
+`DJANGO_SUPERUSER_PASSWORD` in the service's Environment settings. The account is
+created when the site next deploys, then log in at `/admin/` on the live site.
+
 To use the app on phones on the same Wi-Fi, so everyone can post community reports:
 
 ```bash
