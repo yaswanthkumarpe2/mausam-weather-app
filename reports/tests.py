@@ -2,10 +2,12 @@
 import json
 from datetime import timedelta
 
+from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 
 from . import rules, views
+from .admin_account import ensure_admin_account
 from .models import CommunityReport
 
 GUNTUR = {'lat': 16.3, 'lon': 80.46}
@@ -118,6 +120,40 @@ class ReportsApiTests(TestCase):
                 self.client.post('/api/reports', json.dumps({'type': 'fog', **GUNTUR}), content_type='application/json', HTTP_X_FORWARDED_FOR='1.1.1.1')
             other = self.client.post('/api/reports', json.dumps({'type': 'fog', **GUNTUR}), content_type='application/json', HTTP_X_FORWARDED_FOR='2.2.2.2')
             self.assertEqual(other.status_code, 201)
+
+
+class AdminAccountTests(TestCase):
+    STRONG = 'monsoon-Clouds-2026'
+
+    def make(self, **env):
+        messages = []
+        user = ensure_admin_account(environ=env, log=messages.append)
+        return user, messages
+
+    def test_does_nothing_without_settings(self):
+        self.assertEqual(self.make(), (None, []))
+        self.assertEqual(self.make(DJANGO_SUPERUSER_USERNAME='admin')[0], None)
+        self.assertFalse(get_user_model().objects.exists())
+
+    def test_creates_an_admin_who_can_log_in(self):
+        user, messages = self.make(DJANGO_SUPERUSER_USERNAME='admin', DJANGO_SUPERUSER_PASSWORD=self.STRONG)
+        self.assertTrue(user.is_superuser and user.is_staff)
+        self.assertIn('created', messages[0])
+        self.assertTrue(self.client.login(username='admin', password=self.STRONG))
+        self.assertEqual(self.client.get('/admin/reports/communityreport/').status_code, 200)
+
+    def test_updates_the_password_without_a_second_account(self):
+        self.make(DJANGO_SUPERUSER_USERNAME='admin', DJANGO_SUPERUSER_PASSWORD=self.STRONG)
+        _, messages = self.make(DJANGO_SUPERUSER_USERNAME='admin', DJANGO_SUPERUSER_PASSWORD='another-Strong-pass-77')
+        self.assertIn('updated', messages[0])
+        self.assertEqual(get_user_model().objects.count(), 1)
+        self.assertTrue(self.client.login(username='admin', password='another-Strong-pass-77'))
+
+    def test_refuses_a_weak_password_without_failing(self):
+        user, messages = self.make(DJANGO_SUPERUSER_USERNAME='admin', DJANGO_SUPERUSER_PASSWORD='12345')
+        self.assertIsNone(user)
+        self.assertIn('not set up', messages[0])
+        self.assertFalse(get_user_model().objects.exists())
 
 
 class AppFilesTests(TestCase):
