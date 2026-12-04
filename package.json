@@ -1,11 +1,10 @@
 {
   "name": "mausam-personalized-home",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "Class project: a personalized weather app with maps, farm and health hubs, planning and community reports.",
+  "description": "Tests for the browser-side logic of Mausam. The server is Django: see manage.py and README.md.",
   "type": "module",
   "scripts": {
-    "start": "node server.js",
     "test": "node --test \"test/*.test.js\""
   },
   "engines": {

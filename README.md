@@ -9,27 +9,43 @@ event planning, and community weather reports on its own backend.
 This is a student prototype. It is not an official India Meteorological Department
 (IMD) product, and its alerts are not official warnings.
 
+## Built with
+
+| Part | Technology |
+|---|---|
+| Server, database and admin | Python 3.11, Django 5.2, SQLite |
+| Screens | HTML and CSS |
+| Logic in the browser (personalization, farm, health, trip) | JavaScript (ES modules) |
+| Production server | gunicorn and WhiteNoise on Render |
+
 ## Run it
 
-You need [Node.js](https://nodejs.org) 22 or newer. There is nothing to install.
+You need [Python](https://www.python.org) 3.11 or newer. The first time, set up a
+virtual environment and the database:
 
 ```bash
-npm start
+python -m venv .venv
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
 ```
 
-Then open http://localhost:4173. On a laptop you get a dashboard layout. For the
-phone layout in Chrome or Edge, press F12 and turn on the device toolbar.
+Then start the server:
+
+```bash
+python manage.py runserver 4173
+```
+
+Open http://localhost:4173. On a laptop you get a dashboard layout. For the phone
+layout in Chrome or Edge, press F12 and turn on the device toolbar.
+
+To see and delete community reports in Django's admin site, create an account once
+with `python manage.py createsuperuser`, then open http://localhost:4173/admin/.
 
 To use the app on phones on the same Wi-Fi, so everyone can post community reports:
 
 ```bash
-HOST=0.0.0.0 npm start
-```
-
-On Windows PowerShell, use this instead:
-
-```powershell
-$env:HOST='0.0.0.0'; npm start
+python manage.py runserver 0.0.0.0:4173
 ```
 
 Then open `http://<your-laptop-ip>:4173` on the phone. To demo without internet, add
@@ -39,7 +55,8 @@ searches will not work.
 ## Run the tests
 
 ```bash
-npm test
+python manage.py test     # Django: reports rules, API and serving the app
+npm test                  # the browser-side logic (needs Node.js 22)
 ```
 
 ## The four modules
@@ -51,9 +68,10 @@ Each member owns one module. The names below are placeholders for your team.
 | Member 1 | Home and personalization | `cards.js`, `insights.js`, `personas.js`, `lifestyle.js`, `astro.js`, `sky.js`, `voice.js`, `share.js` |
 | Member 2 | Maps, data and climate | `api.js`, `screen-map.js`, `charts.js`, `climate.js`, compare and climate in `screen-plan.js` |
 | Member 3 | Farm and Health hubs | `farm.js`, `screen-farm.js`, `health.js`, `screen-health.js` |
-| Member 4 | Planning, community and backend | `trip.js`, best day and trip in `screen-plan.js`, `screen-community.js`, `achievements.js`, `server.js`, `server/reports.js` |
+| Member 4 | Planning, community and Django backend | `trip.js`, best day and trip in `screen-plan.js`, `screen-community.js`, `achievements.js`, the `reports` Django app (`models.py`, `views.py`, `rules.py`, `admin.py`) |
 
-The app shell (`main.js`, `app.css`, `i18n.js`, `sw.js`) is shared by everyone.
+The app shell (`main.js`, `app.css`, `i18n.js`, `sw.js`) and the Django project
+settings (`mausam_site/`) are shared by everyone.
 
 ## Features
 
@@ -103,8 +121,18 @@ The app shell (`main.js`, `app.css`, `i18n.js`, `sw.js`) is shared by everyone.
 
 ## How it is organised
 
-There are no frameworks and no installed packages. Logic files such as `farm.js` are
-pure functions with no screen code, so they can be tested directly. Files named
+Django is the server. It serves the app's files from `public/` (through WhiteNoise),
+and its `reports` app holds the community reports: a `CommunityReport` model stored in
+SQLite, a JSON API in `views.py`, the checks in `rules.py`, and an admin page.
+
+```
+GET  /api/reports?lat=&lon=&radius=   reports within the radius (default 100 km)
+POST /api/reports                     create a report
+POST /api/reports/<id>/confirm        add one confirmation
+```
+
+In the browser there is no framework. Logic files such as `farm.js` are pure
+functions with no screen code, so they can be tested directly. Files named
 `screen-*.js` and `cards.js` turn that logic into HTML. `main.js` holds app state and
 user actions.
 
@@ -129,8 +157,9 @@ request fails, the app shows the single best model.
 - The profile stays in the browser. There is no account or password.
 - Open-Meteo receives place searches and the coordinates of chosen places. Device
   location is rounded to about 1 km first.
-- Community reports are stored in `data/reports.json` with rounded locations, and
-  disappear after 6 hours. Only the optional display name and note are shared.
+- Community reports are stored in the Django database (`db.sqlite3`) with rounded
+  locations, and disappear after 6 hours. Only the optional display name and note are
+  shared.
 
 ## Known limitations
 
@@ -144,3 +173,6 @@ request fails, the app shows the single best model.
 - Over plain `http://` on Wi-Fi, phones can't use device location or offline mode, because
   browsers allow those only on `localhost` or `https://`. Place search still works.
 - OpenStreetMap's public tiles are fine for a class demo, but not for heavy use.
+- On Render's free plan the SQLite file is reset whenever the service restarts or
+  redeploys, so live reports and admin accounts do not last. A paid disk or a hosted
+  database such as PostgreSQL would keep them.

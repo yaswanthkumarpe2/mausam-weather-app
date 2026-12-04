@@ -1,17 +1,18 @@
-# Render Blueprint: one free Node web service. Render sets PORT itself.
+# Render Blueprint: one free Python web service running Django with gunicorn.
+# Render sets PORT and RENDER_EXTERNAL_HOSTNAME itself.
 services:
   - type: web
     name: mausam
-    runtime: node
+    runtime: python
     plan: free
-    buildCommand: "true"
-    startCommand: npm start
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: python manage.py migrate --noinput && gunicorn mausam_site.wsgi --bind 0.0.0.0:$PORT
     healthCheckPath: /
     autoDeploy: true
     envVars:
-      - key: HOST
-        value: 0.0.0.0
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
       - key: TRUST_PROXY
         value: "1"
-      - key: NODE_VERSION
-        value: "22"
