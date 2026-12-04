@@ -5,3 +5,10 @@ node_modules/
 *.pdf
 Ashvale-Viva-Notes.md
 Serviqo-Interview-Notes.md
+
+# Python / Django
+.venv/
+__pycache__/
+*.pyc
+db.sqlite3
+staticfiles/
